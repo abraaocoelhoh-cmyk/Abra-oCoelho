@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Neon Pro - Fixed</title>
+    <style>
+        body { 
+            background: #0a0a0c; color: white; margin: 0; 
+            display: flex; flex-direction: column; align-items: center; 
+            font-family: sans-serif; touch-action: none;
+        }
+        canvas { 
+            background: #111; border: 3px solid #333; 
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+            margin-top: 20px;
+        }
+        .stats { padding: 15px; font-size: 1.2rem; font-weight: bold; }
+        .controls { display: grid; grid-template-columns: repeat(3, 65px); gap: 10px; margin-top: 20px; }
+        .btn {
+            width: 65px; height: 65px; background: #222; border: 1px solid #444;
+            color: white; border-radius: 10px; font-size: 24px; cursor: pointer;
+        }
+        #game-over {
+            position: absolute; top: 200px; background: rgba(0,0,0,0.9); 
+            border: 2px solid #00f2ff; padding: 20px; text-align: center; 
+            display: none; border-radius: 10px; z-index: 10;
+        }
+        button#restart-btn { background: #00f2ff; border: none; padding: 10px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="stats">PONTOS: <span id="score">0</span> | RECORDE: <span id="best">0</span></div>
+
+<div id="game-over">
+    <h2 style="color: #00f2ff">FIM DE JOGO</h2>
+    <button id="restart-btn" onclick="initGame()">JOGAR NOVAMENTE</button>
+</div>
+
+<canvas id="game" width="400" height="400"></canvas>
+
+<div class="controls">
+    <button class="btn" onclick="setDirection('UP')" style="grid-column: 2;">↑</button>
+    <button class="btn" onclick="setDirection('LEFT')" style="grid-column: 1;">←</button>
+    <button class="btn" onclick="setDirection('DOWN')" style="grid-column: 2;">↓</button>
+    <button class="btn" onclick="setDirection('RIGHT')" style="grid-column: 3;">→</button>
+</div>
+
+<script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const box = 20;
+    
+    let snake, food, direction, score, gameLoop;
+    let highscore = localStorage.getItem("snakeBest") || 0;
+    document.getElementById("best").innerText = highscore;
+
+    function initGame() {
+        // Reset de variáveis
+        snake = [
+            {x: 10 * box, y: 10 * box},
+            {x: 10 * box, y: 11 * box}
+        ];
+        direction = null; // Começa parado
+        score = 0;
+        document.getElementById("score").innerText = score;
+        document.getElementById("game-over").style.display = "none";
+        food = {
+            x: Math.floor(Math.random() * 19 + 1) * box,
+            y: Math.floor(Math.random() * 19 + 1) * box
+        };
+
+        if(gameLoop) clearInterval(gameLoop);
+        gameLoop = setInterval(draw, 120);
+    }
+
+    function setDirection(newDir) {
+        if(newDir === "LEFT" && direction !== "RIGHT") direction = "LEFT";
+        if(newDir === "UP" && direction !== "DOWN") direction = "UP";
+        if(newDir === "RIGHT" && direction !== "LEFT") direction = "RIGHT";
+        if(newDir === "DOWN" && direction !== "UP") direction = "DOWN";
+    }
+
+    document.addEventListener("keydown", (e) => {
+        if(e.key === "ArrowLeft") setDirection("LEFT");
+        if(e.key === "ArrowUp") setDirection("UP");
+        if(e.key === "ArrowRight") setDirection("RIGHT");
+        if(e.key === "ArrowDown") setDirection("DOWN");
+    });
+
+    function draw() {
+        ctx.fillStyle = "#111";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Desenhar Comida
+        ctx.fillStyle = "#ff0055";
+        ctx.fillRect(food.x, food.y, box-1, box-1);
+
+        // Desenhar Cobra
+        for(let i = 0; i < snake.length; i++) {
+            ctx.fillStyle = (i === 0) ? "#00f2ff" : "#00666b";
+            ctx.fillRect(snake[i].x, snake[i].y, box-1, box-1);
+        }
+
+        if (!direction) {
+            ctx.fillStyle = "white";
+            ctx.fillText("APERTE UMA SETA PARA COMEÇAR", 100, 30);
+            return;
+        }
+
+        let snakeX = snake[0].x;
+        let snakeY = snake[0].y;
+
+        if(direction === "LEFT") snakeX -= box;
+        if(direction === "UP") snakeY -= box;
+        if(direction === "RIGHT") snakeX += box;
+        if(direction === "DOWN") snakeY += box;
+
+        // Verificar se comeu
+        if(snakeX === food.x && snakeY === food.y) {
+            score++;
+            document.getElementById("score").innerText = score;
+            food = {
+                x: Math.floor(Math.random() * 19 + 1) * box,
+                y: Math.floor(Math.random() * 19 + 1) * box
+            };
+        } else {
+            snake.pop();
+        }
+
+        let newHead = { x: snakeX, y: snakeY };
+
+        // Lógica de colisão corrigida
+        if(snakeX < 0 || snakeX >= canvas.width || snakeY < 0 || snakeY >= canvas.height || collision(newHead, snake)) {
+            clearInterval(gameLoop);
+            if(score > highscore) {
+                highscore = score;
+                localStorage.setItem("snakeBest", highscore);
+                document.getElementById("best").innerText = highscore;
+            }
+            document.getElementById("game-over").style.display = "block";
+            return;
+        }
+
+        snake.unshift(newHead);
+    }
+
+    function collision(head, array) {
+        for(let i = 0; i < array.length; i++) {
+            if(head.x === array[i].x && head.y === array[i].y) return true;
+        }
+        return false;
+    }
+
+    initGame();
+</script>
+</body>
+</html>
